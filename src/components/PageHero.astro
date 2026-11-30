@@ -1,0 +1,13 @@
+---
+import Stripes from './Stripes.astro';
+interface Props { title: string; intro?: string; eyebrow?: string; theme?: number }
+const { title, intro, eyebrow, theme } = Astro.props;
+---
+<header class="page-hero on-dark" data-theme={theme}>
+  <div class="container">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <h1>{title}</h1>
+    {intro && <p class="page-intro">{intro}</p>}
+  </div>
+  <Stripes class="page-stripes" />
+</header>

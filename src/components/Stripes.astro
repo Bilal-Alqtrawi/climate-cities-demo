@@ -1,0 +1,17 @@
+---
+// One stripe per year. Time runs left → right in both languages.
+import { series, stripeColor } from '../lib/climate';
+interface Props { label?: string; class?: string }
+const { label, class: className } = Astro.props;
+---
+<svg
+  class:list={['stripes', className]}
+  viewBox={`0 0 ${series.length} 10`}
+  preserveAspectRatio="none"
+  direction="ltr"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+>
+  {series.map((p, i) => <rect x={i} y="0" width="1.04" height="10" fill={stripeColor(p)} data-year={p.x} />)}
+</svg>
