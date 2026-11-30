@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Stripes from '../components/Stripes.astro';
 import { dir, locales, otherLang, switchLangPath, useTranslations, type Lang } from '../i18n/ui';
 
 interface Props {
@@ -42,7 +43,7 @@ const isCurrent = (href: string) => href === path;
     <link rel="alternate" hreflang="x-default" href={new URL(switchLangPath(path, 'en'), Astro.site)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#0b5563" />
+    <meta name="theme-color" content="#07202f" />
 
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={pageTitle} />
@@ -54,12 +55,21 @@ const isCurrent = (href: string) => href === path;
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={desc} />
     <meta name="twitter:image" content={ogImage} />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window)
+        document.documentElement.classList.add('motion');
+    </script>
     <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">{t('skip')}</a>
 
-    <header class="site-header">
+    <aside class="demo-banner" aria-label={t('footer.about')}>
+      <p class="container">{t('demo.note')}</p>
+    </aside>
+
+    <header class="site-header on-dark">
       <div class="container header-inner">
         <a class="brand" href={`/${lang}/`}>
           <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
@@ -74,7 +84,7 @@ const isCurrent = (href: string) => href === path;
           </span>
         </a>
 
-        <nav aria-label={t('nav.menu')}>
+        <nav id="site-nav" aria-label={t('nav.menu')}>
           <ul class="nav-list">
             {
               nav.map((item) => (
@@ -93,102 +103,141 @@ const isCurrent = (href: string) => href === path;
           href={switchLangPath(path, other)}
           hreflang={other}
           lang={other}
-          aria-label={t('lang.switchLabel')}
         >
           {t('lang.switch')}
         </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <span class="bars" aria-hidden="true"></span>
+          <span class="visually-hidden">{t('nav.toggle')}</span>
+        </button>
       </div>
-      <div class="demo-banner" role="note">
-        <p class="container">{t('demo.note')}</p>
-      </div>
+      <div class="progress" aria-hidden="true"></div>
     </header>
-
 
     <main id="main" tabindex="-1" data-pagefind-body>
       <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="container">
-        <p>{t('demo.note')}</p>
-        <p>{t('credit.data')}</p>
-        <p>
-          {t('credit.built')} ·
-          <a href="https://bilal-alqtrawi.github.io/BA-Portfolio/">Portfolio</a> ·
-          <a href="https://github.com/Bilal-Alqtrawi">GitHub</a>
-        </p>
+    <footer class="site-footer on-dark">
+      <Stripes class="footer-stripes" />
+      <div class="container footer-grid">
+        <div>
+          <p class="footer-brand">{t('site.title')}</p>
+          <p>{t('demo.note')}</p>
+        </div>
+        <nav aria-labelledby="footer-explore">
+          <p class="footer-title" id="footer-explore">{t('footer.explore')}</p>
+          <ul>
+            {nav.slice(1).map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          </ul>
+        </nav>
+        <div>
+          <p class="footer-title">{t('footer.about')}</p>
+          <p>{t('credit.data')}</p>
+          <p>
+            {t('credit.built')} ·
+            <a href="https://bilal-alqtrawi.github.io/BA-Portfolio/">Portfolio</a> ·
+            <a href="https://github.com/Bilal-Alqtrawi">GitHub</a>
+          </p>
+        </div>
       </div>
+      <a class="to-top" href="#main"><span aria-hidden="true">↑</span><span class="visually-hidden">{t('toTop')}</span></a>
     </footer>
+
+    <div class="cursor-ring" aria-hidden="true"></div>
+    <script>
+      import '../scripts/ui';
+    </script>
   </body>
 </html>
 
 <style>
-  .site-header {
-    border-block-end: 1px solid var(--c-line);
-    background: var(--c-bg);
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 20;
-  }
-  .header-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3) var(--s-5);
-    padding-block: var(--s-3);
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: var(--s-3);
-    color: var(--c-ink);
-    text-decoration: none;
-    margin-inline-end: auto;
-  }
-  .brand span { display: grid; line-height: 1.2; }
-  .brand small { color: var(--c-ink-soft); font-size: var(--fs-sm); }
-  .brand-mark { inline-size: 32px; fill: var(--c-primary); }
-  .brand-mark .sun { fill: var(--c-warm); }
-  .nav-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-1) var(--s-4);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-  }
-  .nav-list a { color: var(--c-ink); text-decoration: none; padding-block: var(--s-2); display: inline-block; }
-  .nav-list a:hover, .nav-list a[aria-current='page'] { color: var(--c-primary); text-decoration: underline; }
-  .lang-switch {
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    border: 1px solid var(--c-line);
-    border-radius: 999px;
-    padding: var(--s-1) var(--s-4);
-    text-decoration: none;
-  }
+  .demo-banner { background: var(--c-warm-soft); color: var(--c-ink); font-size: var(--fs-sm); padding-block: var(--s-1); }
   .demo-banner p { margin-block: 0; max-inline-size: var(--max); }
-  .demo-banner {
-    margin: 0;
-    background: var(--c-warm-soft);
-    color: var(--c-ink);
-    font-size: var(--fs-sm);
-    padding-block: var(--s-2);
+
+  .site-header {
+    position: sticky; inset-block-start: 0; z-index: 20;
+    background: var(--c-navy); border-block-end: 1px solid rgb(255 255 255 / 0.1); transition: box-shadow 0.3s;
   }
-  main:focus { outline: none; }
-  .site-footer {
-    margin-block-start: var(--s-8);
-    background: var(--c-ink);
-    color: #e6eeec;
-    padding-block: var(--s-6);
-    font-size: var(--fs-sm);
+  .site-header.is-scrolled { box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.45); }
+  .header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); min-block-size: 4.5rem; padding-block: var(--s-2); }
+  .brand { display: flex; align-items: center; gap: var(--s-3); text-decoration: none; margin-inline-end: auto; }
+  .brand span { display: grid; line-height: 1.3; font-family: var(--font-head); }
+  .brand small { color: var(--c-on-dark-soft); font-size: 0.8rem; }
+  .brand-mark { inline-size: 34px; fill: var(--c-accent); }
+  .brand-mark .sun { fill: var(--c-warm-bright); }
+  .nav-list { display: flex; flex-wrap: wrap; gap: var(--s-1); list-style: none; margin: 0; padding: 0; font-size: 0.925rem; font-weight: 600; }
+  .nav-list a { position: relative; display: block; padding: var(--s-2) var(--s-3); text-decoration: none; white-space: nowrap; border-radius: 8px; }
+  .nav-list a::after {
+    content: ''; position: absolute; inset-inline: var(--s-3); inset-block-end: 0; block-size: 2px;
+    background: var(--c-accent); scale: 0 1; transition: scale 0.3s var(--ease);
   }
-  .site-footer a { color: #ffffff; }
-  .nav-list a { white-space: nowrap; }
-  @media (max-width: 760px) {
+  .nav-list a:hover { background: rgb(255 255 255 / 0.08); }
+  .nav-list a:hover::after, .nav-list a[aria-current='page']::after { scale: 1 1; }
+  .lang-switch { font-size: var(--fs-sm); font-weight: 600; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 999px; padding: var(--s-1) var(--s-4); text-decoration: none; }
+  .lang-switch:hover { background: rgb(255 255 255 / 0.1); }
+  .lang-switch:lang(ar) { font-family: 'Cairo Variable', var(--font-ar); }
+  .menu-toggle { display: none; }
+  .progress {
+    position: absolute; inset-inline: 0; inset-block-end: -3px; block-size: 3px;
+    background: linear-gradient(90deg, var(--c-accent), var(--c-warm-bright));
+    transform: scaleX(var(--p, 0)); transform-origin: left;
+  }
+  :global([dir='rtl']) .progress { transform-origin: right; }
+
+  @media (max-width: 1040px) {
     .header-inner > nav { order: 3; inline-size: 100%; }
-    .nav-list { overflow-x: auto; flex-wrap: nowrap; padding-block-end: var(--s-1); }
+    .nav-list { flex-direction: column; padding-block: var(--s-2); font-size: var(--fs-base); }
+    .nav-list a { padding-block: var(--s-3); }
+    :global(.js) .menu-toggle {
+      display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; cursor: pointer;
+      background: transparent; color: inherit; border: 1px solid rgb(255 255 255 / 0.35); border-radius: 10px;
+    }
+    :global(.js) .header-inner > nav { display: none; max-block-size: calc(100vh - 9rem); overflow-y: auto; }
+    :global(.js) .menu-open .header-inner > nav { display: block; }
+    .bars, .bars::before, .bars::after { display: block; inline-size: 1.15rem; block-size: 2px; background: currentcolor; border-radius: 2px; transition: rotate 0.25s, translate 0.25s, background-color 0.2s; }
+    .bars { position: relative; }
+    .bars::before, .bars::after { content: ''; position: absolute; }
+    .bars::before { translate: 0 -6px; }
+    .bars::after { translate: 0 6px; }
+    .menu-open .bars { background: transparent; }
+    .menu-open .bars::before { background: var(--c-on-dark); translate: none; rotate: 45deg; }
+    .menu-open .bars::after { background: var(--c-on-dark); translate: none; rotate: -45deg; }
+    /* Without JavaScript the menu stays open, so do not pin a tall header. */
+    :global(html:not(.js)) .site-header { position: static; }
   }
+  @media (max-width: 480px) {
+    .brand { gap: var(--s-2); flex: 1 1 0; min-inline-size: 0; }
+    .brand small { display: none; }
+    .brand strong { font-size: 0.9rem; }
+    .lang-switch { padding-inline: var(--s-3); font-size: 0.8rem; }
+    .header-inner { gap: var(--s-2); }
+  }
+
+  main:focus { outline: none; }
+  .site-footer { font-size: var(--fs-sm); color: var(--c-on-dark-soft); padding-block-end: var(--s-8); }
+  :global(.footer-stripes) { block-size: 14px; margin-block-end: var(--s-7); }
+  .footer-grid { display: grid; gap: var(--s-6); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .footer-brand { font-family: var(--font-head); font-size: var(--fs-md); font-weight: 700; color: var(--c-on-dark); }
+  .footer-title { font-weight: 700; color: var(--c-on-dark); }
+  .site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+
+  .to-top {
+    position: fixed; inset-inline-end: var(--s-4); inset-block-end: var(--s-4); z-index: 15;
+    display: grid; place-items: center; inline-size: 3rem; block-size: 3rem; border-radius: 50%;
+    background: var(--c-primary); color: #fff; font-size: 1.25rem; text-decoration: none; box-shadow: var(--shadow-lift);
+    visibility: hidden; opacity: 0; translate: 0 12px; transition: opacity 0.25s, translate 0.25s, visibility 0.25s;
+  }
+  .to-top.is-visible { visibility: visible; opacity: 1; translate: none; }
+
+  .cursor-ring {
+    position: fixed; top: 0; left: 0; z-index: 200; pointer-events: none; opacity: 0;
+    inline-size: 32px; block-size: 32px; margin: -16px 0 0 -16px; border-radius: 50%;
+    border: 1.5px solid #fff; mix-blend-mode: difference;
+    transition: opacity 0.2s, scale 0.25s var(--ease), background-color 0.25s;
+  }
+  .cursor-ring.is-on { opacity: 0.8; }
+  .cursor-ring.is-link { scale: 1.6; background: rgb(255 255 255 / 0.16); }
+  .cursor-ring.is-hidden { opacity: 0; }
+  @media print { .to-top, .cursor-ring, .site-header { display: none; } }
 </style>
