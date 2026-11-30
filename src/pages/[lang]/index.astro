@@ -2,8 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import FigureBlock from '../../components/FigureBlock.astro';
 import LiteVideo from '../../components/LiteVideo.astro';
+import Stripes from '../../components/Stripes.astro';
 import { getLangStaticPaths, useTranslations, type Lang } from '../../i18n/ui';
 import { byLang, getChapters, getFigures, getReport, slugOf } from '../../lib/content';
+import { latest, periods, recentInTop10, record, series } from '../../lib/climate';
 import { render } from 'astro:content';
 
 export const getStaticPaths = getLangStaticPaths;
@@ -14,15 +16,30 @@ const chapters = await getChapters(lang);
 const figures = await getFigures(lang);
 const headlines = (await byLang('headlines', lang)).sort((a, b) => a.data.order - b.data.order);
 const rendered = await Promise.all(headlines.map(async (h) => ({ h, Content: (await render(h)).Content })));
-const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
+
+const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+const nf = new Intl.NumberFormat(locale);
+const yf = new Intl.NumberFormat(locale, { useGrouping: false });
+const deg = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'long' }).format(new Date(report.published));
+const unit = lang === 'ar' ? '°م' : '°C';
+const letters = lang === 'ar' ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'] : [...'ABCDEFGH'];
+const from = series[0].x;
+const stripesLabel = t('stripes.label').replace('{from}', yf.format(from)).replace('{to}', yf.format(latest.x));
+const stats = [
+  { value: latest.y, digits: 2, text: deg.format(latest.y), unit, label: t('stat.latest').replace('{year}', yf.format(latest.x)) },
+  { value: record.y, digits: 2, text: deg.format(record.y), unit, label: t('stat.record').replace('{year}', yf.format(record.x)) },
+  { value: recentInTop10, digits: 0, text: nf.format(recentInTop10), unit: `/ ${nf.format(10)}`, label: t('stat.recent') },
+];
+const steps = periods.map((p, i) => ({ ...p, key: (i + 1) as 1 | 2 | 3 }));
+const chapterNo = (slug: string) => chapters.find((c) => slugOf(c.id) === slug)?.data.number ?? 1;
 ---
 
 <Base lang={lang}>
-  <section class="hero">
+  <section class="hero on-dark" aria-labelledby="hero-title">
     <div class="container hero-inner">
       <p class="eyebrow">{t('site.subtitle')} · {date}</p>
-      <h1>{report.title}</h1>
+      <h1 id="hero-title">{report.title}</h1>
       <p class="lead">{report.subtitle}</p>
       <p class="summary">{report.summary}</p>
       <div class="hero-actions">
@@ -30,22 +47,52 @@ const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle
         <a class="btn btn-ghost" href={report.pdfUrl} download>{t('home.downloadPdf')}</a>
       </div>
     </div>
+    <figure class="hero-stripes">
+      <Stripes label={stripesLabel} />
+      <figcaption class="container">
+        <span>{yf.format(from)}</span>
+        <span class="stripes-note">{t('stripes.caption')}</span>
+        <span>{yf.format(latest.x)}</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="stats" aria-labelledby="stat-title">
+    <div class="container">
+      <h2 id="stat-title" class="visually-hidden">{t('stat.title')}</h2>
+      <ul class="stat-list">
+        {
+          stats.map((s, i) => (
+            <li class="stat" data-reveal data-count={s.value} data-digits={s.digits} style={`--delay:${i * 0.1}s`}>
+              <p class="stat-value">
+                <bdi class="stat-num" data-count-out>{s.text}</bdi> <bdi class="stat-unit">{s.unit}</bdi>
+              </p>
+              <p class="stat-label">{s.label}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
   </section>
 
   <section class="section" id="headlines" aria-labelledby="hl-title">
-    <div class="container">
-      <h2 id="hl-title">{t('home.headlines')}</h2>
-      <p>{t('home.headlinesIntro')}</p>
+    <div class="container hl-layout">
+      <div class="hl-intro">
+        <h2 id="hl-title">{t('home.headlines')}</h2>
+        <p>{t('home.headlinesIntro')}</p>
+      </div>
       <ol class="headlines">
         {
-          rendered.map(({ h, Content }) => (
-            <li class="headline">
-              <span class="hl-num" aria-hidden="true">{nf.format(h.data.order)}</span>
-              <h3>{h.data.statement}</h3>
-              <div class="hl-body"><Content /></div>
-              <a href={`/${lang}/chapters/${h.data.chapter}/`}>
-                {t('chapter.readMore')} <span class="flip-rtl" aria-hidden="true">→</span>
-              </a>
+          rendered.map(({ h, Content }, i) => (
+            <li class="headline spotlight" data-theme={chapterNo(h.data.chapter)} data-reveal>
+              <span class="hl-letter" aria-hidden="true">{letters[i]}</span>
+              <div>
+                <h3>{h.data.statement}</h3>
+                <div class="hl-body"><Content /></div>
+                <a class="hl-link" href={`/${lang}/chapters/${h.data.chapter}/`}>
+                  {t('chapter.readMore')} {nf.format(chapterNo(h.data.chapter))} <span class="flip-rtl" aria-hidden="true">→</span>
+                </a>
+              </div>
             </li>
           ))
         }
@@ -53,10 +100,46 @@ const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle
     </div>
   </section>
 
+  <section class="section story on-dark" aria-labelledby="story-title">
+    <div class="container">
+      <p class="eyebrow">{t('story.eyebrow')}</p>
+      <h2 id="story-title">{t('story.title')}</h2>
+      <div class="story-grid">
+        <div class="story-visual" aria-hidden="true">
+          <div class="story-readouts">
+            {steps.map((p, i) => (
+              <p class="story-readout" data-for={i}>
+                <span class="story-range"><bdi>{yf.format(p.from)}</bdi> – <bdi>{yf.format(p.to)}</bdi></span>
+                <span class="story-mean"><bdi>{deg.format(p.mean)}</bdi> <small>{unit}</small></span>
+                <span>{t('story.avg')}</span>
+              </p>
+            ))}
+          </div>
+          <Stripes class="story-stripes" />
+        </div>
+        <ol class="story-steps">
+          {steps.map((p, i) => (
+            <li class="story-step" data-index={i} data-from={p.from} data-to={p.to}>
+              <div class="story-card">
+                <p class="story-range"><bdi>{yf.format(p.from)}</bdi> – <bdi>{yf.format(p.to)}</bdi></p>
+                <h3>{t(`story.${p.key}.title`)}</h3>
+                <p>{t(`story.${p.key}.body`)}</p>
+                <p class="story-card-mean">{t('story.avg')}: <bdi>{deg.format(p.mean)}</bdi> {unit}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
   {figures[0] && (
     <section class="section section-alt" aria-labelledby="kf-title">
       <div class="container narrow">
-        <p class="eyebrow" id="kf-title">{t('home.keyFigure')}</p>
+        <div class="section-head">
+          <p class="eyebrow" id="kf-title">{t('home.keyFigure')}</p>
+          <a href={`/${lang}/figures/`}>{t('home.allFigures')} <span class="flip-rtl" aria-hidden="true">→</span></a>
+        </div>
         <FigureBlock figure={figures[0]} lang={lang} number={1} headingLevel="h2" />
       </div>
     </section>
@@ -67,12 +150,14 @@ const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle
       <h2 id="ch-title">{t('home.chapters')}</h2>
       <ul class="chapter-grid">
         {
-          chapters.map((c) => (
-            <li>
-              <a class="chapter-card" href={`/${lang}/chapters/${slugOf(c.id)}/`}>
+          chapters.map((c, i) => (
+            <li data-reveal style={`--delay:${i * 0.1}s`}>
+              <a class="chapter-card spotlight" data-theme={c.data.number} href={`/${lang}/chapters/${slugOf(c.id)}/`}>
+                <span class="chapter-num" aria-hidden="true">{nf.format(c.data.number)}</span>
                 <span class="eyebrow">{t('chapter.label')} {nf.format(c.data.number)}</span>
                 <span class="chapter-title">{c.data.title}</span>
                 <span class="chapter-sum">{c.data.summary}</span>
+                <span class="chapter-go">{t('chapter.readMore')} <span class="flip-rtl" aria-hidden="true">→</span></span>
               </a>
             </li>
           ))
@@ -86,24 +171,120 @@ const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle
       <div class="container narrow"><LiteVideo id={report.videoId} title={report.videoTitle ?? report.title} lang={lang} /></div>
     </section>
   )}
+
+  <section class="cta-section" aria-labelledby="cta-title">
+    <div class="container">
+      <div class="cta on-dark" data-reveal>
+        <div>
+          <h2 id="cta-title">{t('home.downloadsTitle')}</h2>
+          <p>{t('home.downloadsBody')}</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href={report.pdfUrl} download>{t('home.downloadPdf')}</a>
+          <a class="btn btn-ghost" href={`/${lang}/downloads/`}>{t('home.allDownloads')}</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </Base>
 
 <style>
-  .hero { background: linear-gradient(160deg, var(--c-primary-soft), var(--c-bg) 70%); padding-block: var(--s-8) var(--s-7); }
-  .hero h1 { margin-block-end: var(--s-3); }
-  .lead { font-size: var(--fs-md); font-weight: 600; color: var(--c-primary); }
-  .summary { color: var(--c-ink-soft); }
+  .hero {
+    background:
+      radial-gradient(60rem 32rem at 85% 0%, rgb(95 211 198 / 0.18), transparent 65%),
+      radial-gradient(48rem 30rem at 100% 85%, rgb(179 56 15 / 0.32), transparent 65%),
+      linear-gradient(155deg, var(--c-navy) 40%, var(--c-navy-2));
+  }
+  :global([dir='rtl']) .hero {
+    background:
+      radial-gradient(60rem 32rem at 15% 0%, rgb(95 211 198 / 0.18), transparent 65%),
+      radial-gradient(48rem 30rem at 0% 85%, rgb(179 56 15 / 0.32), transparent 65%),
+      linear-gradient(205deg, var(--c-navy) 40%, var(--c-navy-2));
+  }
+  .hero-inner { padding-block: clamp(2.5rem, 7vh, 6rem) var(--s-6); }
+  .hero h1 { max-inline-size: 16ch; margin-block-end: var(--s-3); font-size: clamp(2.5rem, min(1.4rem + 4.6vw, 11vh), 5.25rem); }
+  .lead { font-family: var(--font-head); font-size: clamp(1.25rem, 1.05rem + 1vw, 1.75rem); font-weight: 600; line-height: 1.5; max-inline-size: 34ch; }
+  .summary { color: var(--c-on-dark-soft); }
   .hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-block-start: var(--s-5); }
-  .narrow { max-inline-size: 60rem; }
-  .headlines { list-style: none; padding: 0; margin: var(--s-5) 0 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-  .headline { position: relative; padding: var(--s-5); padding-block-start: var(--s-6); border: 1px solid var(--c-line); border-block-start: 4px solid var(--c-warm); border-radius: var(--radius); background: var(--c-bg); }
-  .headline h3 { font-size: 1.125rem; }
-  .hl-num { position: absolute; inset-block-start: var(--s-3); inset-inline-end: var(--s-4); font-weight: 700; font-size: 1.5rem; color: var(--c-line); }
-  .hl-body { color: var(--c-ink-soft); font-size: 0.975rem; }
-  .headline a { font-weight: 600; }
-  .chapter-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-  .chapter-card { display: grid; gap: var(--s-2); block-size: 100%; padding: var(--s-5); text-decoration: none; color: var(--c-ink); background: var(--c-surface); border-radius: var(--radius); border: 1px solid transparent; }
-  .chapter-card:hover { border-color: var(--c-primary); }
-  .chapter-title { font-size: var(--fs-md); font-weight: 700; color: var(--c-primary); }
+  .hero-stripes { margin: 0; }
+  .hero-stripes :global(.stripes) { block-size: clamp(5rem, 14vh, 10rem); }
+  /* Years follow the stripes: left → right in both languages. */
+  .hero-stripes figcaption { display: flex; justify-content: space-between; gap: var(--s-4); direction: ltr; padding-block: var(--s-2); font-size: 0.8rem; color: var(--c-on-dark-soft); }
+  .stripes-note { text-align: center; unicode-bidi: plaintext; }
+
+  .stats { border-block-end: 1px solid var(--c-line); }
+  .stat-list { list-style: none; margin: 0; padding: var(--s-7) 0; display: grid; gap: var(--s-6); grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+  .stat { border-inline-start: 4px solid var(--c-warm); padding-inline-start: var(--s-5); }
+  .stat-value { font-family: var(--font-head); font-weight: 700; line-height: 1.2; margin-block-end: var(--s-2); font-variant-numeric: tabular-nums; }
+  .stat-num { font-size: clamp(2.75rem, 2rem + 3vw, 4.25rem); }
+  .stat-unit { font-size: var(--fs-md); color: var(--c-ink-soft); }
+  .stat-label { color: var(--c-ink-soft); margin: 0; max-inline-size: 30ch; }
+
+  .hl-layout { display: grid; gap: var(--s-6); }
+  @media (min-width: 960px) {
+    .hl-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s-8); align-items: start; }
+    .hl-intro { position: sticky; inset-block-start: 7rem; }
+  }
+  .headlines { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); }
+  .headline, .chapter-card { position: relative; isolation: isolate; border: 1px solid var(--c-line); border-radius: var(--radius); background: var(--c-bg); }
+  .spotlight::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; transition: opacity 0.3s;
+    background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 50%), var(--theme-soft), transparent 70%);
+  }
+  .spotlight:hover::before { opacity: 1; }
+  .headline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-5); padding: var(--s-6) var(--s-5); box-shadow: var(--shadow); }
+  .hl-letter { display: grid; place-items: center; inline-size: 3.25rem; block-size: 3.25rem; border-radius: 12px; background: var(--theme); color: #fff; font-family: var(--font-head); font-weight: 700; font-size: 1.5rem; }
+  .headline h3 { font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem); }
+  .hl-body { color: var(--c-ink-soft); }
+  .hl-link { font-weight: 700; color: var(--theme); }
+  @media (max-width: 520px) { .headline { grid-template-columns: 1fr; gap: var(--s-4); } }
+
+  /* ---------- Scroll story ---------- */
+  .story h2 { margin-block-end: var(--s-6); }
+  .story-grid { display: grid; gap: var(--s-6); }
+  .story-visual { display: none; }
+  .story-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+  .story-card { padding: var(--s-5); border-radius: var(--radius); border: 1px solid rgb(255 255 255 / 0.16); background: var(--c-navy-2); }
+  .story-card p:last-child { margin: 0; }
+  .story-range { color: var(--c-accent); font-weight: 700; }
+  .story-card-mean { font-weight: 600; }
+
+  /* With JavaScript the stripes stay pinned while the steps scroll past. */
+  :global(.js) .story-visual { display: grid; gap: var(--s-4); position: sticky; inset-block-start: 4.5rem; z-index: 1; align-self: start; background: var(--c-navy); padding-block: var(--s-4); }
+  .story-readouts { display: grid; }
+  .story-readout { grid-area: 1 / 1; display: grid; justify-items: start; margin: 0; color: var(--c-on-dark-soft); opacity: 0; translate: 0 12px; transition: opacity 0.45s, translate 0.45s var(--ease); }
+  .story-mean { font-family: var(--font-head); font-size: clamp(2.75rem, 1.5rem + 6vw, 6.5rem); font-weight: 700; line-height: 1.2; color: var(--c-on-dark); }
+  .story-mean small { font-size: 0.35em; }
+  .story:is([data-step='0']) [data-for='0'], .story:is([data-step='1']) [data-for='1'], .story:is([data-step='2']) [data-for='2'] { opacity: 1; translate: none; }
+  .story :global(.story-stripes) { block-size: clamp(5rem, 20vh, 16rem); border-radius: 8px; }
+  .story :global(rect) { transition: opacity 0.5s; }
+  .story :global(rect.dim) { opacity: 0.14; }
+  :global(.js) .story-step { min-block-size: 55vh; display: grid; align-items: center; }
+  /* Small screens: keep the pinned part short so the cards stay readable below it. */
+  @media (max-width: 899px) {
+    :global(.js) .story-visual { gap: var(--s-2); padding-block: var(--s-3); }
+    .story-readout > span:not(.story-mean) { display: none; }
+    .story-mean { font-size: 2.5rem; }
+    .story :global(.story-stripes) { block-size: 3.5rem; }
+    :global(.js) .story-step { align-items: end; padding-block-end: 8vh; }
+  }
+  @media (min-width: 900px) {
+    :global(.js) .story-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-8); }
+    :global(.js) .story-visual { inset-block-start: 22vh; }
+    :global(.js) .story-step { min-block-size: 75vh; }
+  }
+
+  .chapter-grid { list-style: none; padding: 0; margin: var(--s-6) 0 0; display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+  .chapter-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); block-size: 100%; min-block-size: 21rem; padding: var(--s-6) var(--s-5) var(--s-5); text-decoration: none; color: var(--c-ink); border-block-start: 6px solid var(--theme); box-shadow: var(--shadow); transition: translate 0.35s var(--ease), box-shadow 0.35s var(--ease); }
+  .chapter-card:hover { translate: 0 -6px; box-shadow: var(--shadow-lift); }
+  .chapter-num { font-family: var(--font-head); font-size: 5.5rem; font-weight: 700; line-height: 1.1; color: var(--theme); margin-block-end: auto; }
+  .chapter-card .eyebrow { margin: var(--s-4) 0 0; }
+  .chapter-title { font-family: var(--font-head); font-size: 1.5rem; font-weight: 700; line-height: 1.4; }
   .chapter-sum { color: var(--c-ink-soft); }
+  .chapter-go { font-weight: 700; color: var(--theme); }
+
+  .cta-section { padding-block-end: var(--s-section); }
+  .cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-5); padding: clamp(1.5rem, 1rem + 3vw, 3.5rem); border-radius: 24px; background: linear-gradient(120deg, var(--c-navy), var(--c-primary)); }
+  .cta :is(h2, p) { margin-block-end: var(--s-2); }
+  .cta .hero-actions { margin: 0; }
 </style>
