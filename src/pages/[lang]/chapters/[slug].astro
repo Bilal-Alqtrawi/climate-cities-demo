@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import FigureBlock from '../../../components/FigureBlock.astro';
+import PageHero from '../../../components/PageHero.astro';
 import { locales, useTranslations, type Lang } from '../../../i18n/ui';
 import { getChapters, getFigures, slugOf } from '../../../lib/content';
 import { render } from 'astro:content';
@@ -28,7 +29,13 @@ const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
 ---
 
 <Base lang={lang} title={chapter.data.title} description={chapter.data.summary} ogType="article">
-  <div class="container layout">
+  <PageHero
+    title={chapter.data.title}
+    intro={chapter.data.summary}
+    eyebrow={`${t('chapter.label')} ${nf.format(chapter.data.number)}`}
+    theme={chapter.data.number}
+  />
+  <div class="container layout" data-theme={chapter.data.number}>
     <aside class="toc">
       <nav aria-labelledby="toc-title">
         <p class="toc-title" id="toc-title">{t('chapter.inThisReport')}</p>
@@ -46,9 +53,6 @@ const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
     </aside>
 
     <article>
-      <p class="eyebrow">{t('chapter.label')} {nf.format(chapter.data.number)}</p>
-      <h1>{chapter.data.title}</h1>
-      <p class="lead">{chapter.data.summary}</p>
       <div class="prose"><Content /></div>
 
       {figs.length > 0 && (
@@ -58,7 +62,7 @@ const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
         </section>
       )}
 
-      <nav class="pager" aria-label={lang === 'ar' ? 'التنقل بين الفصول' : 'Chapter navigation'}>
+      <nav class="pager" aria-label={t('chapter.navLabel')}>
         {prev ? <a rel="prev" href={`/${lang}/chapters/${slugOf(prev.id)}/`}><span class="flip-rtl" aria-hidden="true">←</span> {t('chapter.prev')}: {prev.data.title}</a> : <span />}
         {next && <a rel="next" href={`/${lang}/chapters/${slugOf(next.id)}/`}>{t('chapter.next')}: {next.data.title} <span class="flip-rtl" aria-hidden="true">→</span></a>}
       </nav>
@@ -67,14 +71,25 @@ const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
 </Base>
 
 <style>
-  .layout { display: grid; gap: var(--s-6); padding-block: var(--s-7); }
-  @media (min-width: 960px) { .layout { grid-template-columns: 16rem minmax(0, 1fr); } .toc nav { position: sticky; inset-block-start: 6rem; } }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6); padding-block: var(--s-7) var(--s-section); }
+  @media (min-width: 960px) {
+    .layout { grid-template-columns: 17rem minmax(0, 1fr); gap: var(--s-8); }
+    .toc nav { position: sticky; inset-block-start: 6.5rem; }
+  }
   .toc-title { font-weight: 700; font-size: var(--fs-sm); color: var(--c-ink-soft); }
-  .toc ol, .toc ul { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
-  .toc a { color: var(--c-ink); text-decoration: none; }
-  .toc a[aria-current='page'] { color: var(--c-primary); font-weight: 700; }
-  .toc-sub { border-inline-start: 2px solid var(--c-line); padding-inline-start: var(--s-3) !important; }
-  .lead { font-size: var(--fs-md); color: var(--c-ink-soft); }
-  .ch-figs { margin-block-start: var(--s-7); }
-  .pager { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; border-block-start: 1px solid var(--c-line); padding-block-start: var(--s-5); font-weight: 600; }
+  .toc ol, .toc ul { list-style: none; padding: 0; margin: 0 0 var(--s-5); display: grid; gap: var(--s-1); font-size: 0.925rem; line-height: 1.5; }
+  .toc a { display: block; padding: var(--s-2) var(--s-3); border-radius: 8px; color: var(--c-ink); text-decoration: none; transition: background-color 0.2s; }
+  .toc a:hover { background: var(--c-surface); }
+  .toc ol a[aria-current='page'] { background: var(--theme-soft); color: var(--theme); font-weight: 700; }
+  .toc-sub { border-inline-start: 2px solid var(--c-line); }
+  .toc-sub a { margin-inline-start: -2px; border-inline-start: 2px solid transparent; border-start-start-radius: 0; border-end-start-radius: 0; }
+  .toc-sub a[aria-current='location'] { border-inline-start-color: var(--theme); color: var(--theme); font-weight: 700; }
+  .prose > :global(p:first-child) { font-size: 1.3rem; line-height: 1.75; }
+  .prose :global(h2) { border-block-start: 1px solid var(--c-line); padding-block-start: var(--s-6); }
+  .prose :global(strong) { background: linear-gradient(transparent 62%, var(--theme-soft) 62%); }
+  .ch-figs { margin-block-start: var(--s-8); }
+  .pager { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); font-weight: 600; }
+  .pager a { display: block; padding: var(--s-5); border: 1px solid var(--c-line); border-radius: var(--radius); text-decoration: none; color: var(--theme); transition: border-color 0.2s, box-shadow 0.3s; }
+  .pager a:hover { border-color: var(--theme); box-shadow: var(--shadow); }
+  .pager a[rel='next'] { text-align: end; }
 </style>

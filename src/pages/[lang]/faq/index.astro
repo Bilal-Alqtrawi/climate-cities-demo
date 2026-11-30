@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
 import { getLangStaticPaths, useTranslations, type Lang } from '../../../i18n/ui';
 import { byLang } from '../../../lib/content';
 import { render } from 'astro:content';
@@ -10,8 +11,8 @@ const items = (await byLang('faq', lang)).sort((a, b) => a.data.order - b.data.o
 const rendered = await Promise.all(items.map(async (i) => ({ q: i.data.question, Content: (await render(i)).Content })));
 ---
 <Base lang={lang} title={t('faq.title')}>
-  <div class="container narrow section">
-    <h1>{t('faq.title')}</h1>
+  <PageHero title={t('faq.title')} />
+  <div class="container faq-wrap section">
     {rendered.map(({ q, Content }) => (
       <details class="faq">
         <summary><h2>{q}</h2></summary>
@@ -21,9 +22,16 @@ const rendered = await Promise.all(items.map(async (i) => ({ q: i.data.question,
   </div>
 </Base>
 <style>
-  .narrow { max-inline-size: 50rem; }
-  .faq { border-block-end: 1px solid var(--c-line); padding-block: var(--s-3); }
-  .faq summary { cursor: pointer; list-style-position: outside; }
-  .faq summary h2 { display: inline; font-size: var(--fs-md); margin: 0; }
-  .faq .prose { padding-block-start: var(--s-3); color: var(--c-ink-soft); }
+  .faq-wrap { max-inline-size: 54rem; display: grid; gap: var(--s-4); }
+  .faq { border: 1px solid var(--c-line); border-radius: var(--radius); interpolate-size: allow-keywords; transition: border-color 0.2s, box-shadow 0.3s; }
+  .faq:hover, .faq[open] { border-color: var(--c-primary); }
+  .faq[open] { box-shadow: var(--shadow); }
+  .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-5); cursor: pointer; list-style: none; border-radius: var(--radius); }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+' / ''; flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%; background: var(--c-primary-soft); color: var(--c-primary); font-size: 1.4rem; line-height: 1; transition: rotate 0.3s var(--ease); }
+  .faq[open] summary::after { rotate: 45deg; }
+  .faq summary h2 { font-size: var(--fs-md); margin: 0; }
+  .faq .prose { padding: 0 var(--s-5) var(--s-3); color: var(--c-ink-soft); }
+  .faq::details-content { block-size: 0; overflow: clip; transition: block-size 0.35s var(--ease), content-visibility 0.35s allow-discrete; }
+  .faq[open]::details-content { block-size: auto; }
 </style>

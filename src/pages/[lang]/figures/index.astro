@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import FigureBlock from '../../../components/FigureBlock.astro';
+import PageHero from '../../../components/PageHero.astro';
 import { getLangStaticPaths, useTranslations, type Lang } from '../../../i18n/ui';
 import { getFigures } from '../../../lib/content';
 export const getStaticPaths = getLangStaticPaths;
@@ -9,10 +10,8 @@ const t = useTranslations(lang);
 const figures = await getFigures(lang);
 ---
 <Base lang={lang} title={t('figures.title')} description={t('figures.intro')}>
+  <PageHero title={t('figures.title')} intro={t('figures.intro')} />
   <div class="container narrow section">
-    <h1>{t('figures.title')}</h1>
-    <p>{t('figures.intro')}</p>
     {figures.map((f) => <FigureBlock figure={f} lang={lang} number={f.data.order} headingLevel="h2" />)}
   </div>
 </Base>
-<style>.narrow { max-inline-size: 60rem; }</style>

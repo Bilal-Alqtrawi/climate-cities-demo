@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
 import { getLangStaticPaths, useTranslations, type Lang } from '../../../i18n/ui';
 export const getStaticPaths = getLangStaticPaths;
 const lang = Astro.params.lang as Lang;
@@ -7,8 +8,8 @@ const t = useTranslations(lang);
 ---
 <Base lang={lang} title={t('search.title')}>
   <link slot="head" href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <div data-pagefind-ignore><PageHero title={t('search.title')} /></div>
   <div class="container narrow section" data-pagefind-ignore>
-    <h1>{t('search.title')}</h1>
     <div id="search"></div>
     <noscript><p>{t('search.devNote')}</p></noscript>
   </div>
@@ -31,4 +32,4 @@ const t = useTranslations(lang);
     document.head.appendChild(s);
   })();
 </script>
-<style>.narrow { max-inline-size: 50rem; } #search { --pagefind-ui-primary: #0b5563; --pagefind-ui-font: inherit; }</style>
+<style>.narrow { max-inline-size: 50rem; } #search { --pagefind-ui-primary: #075a85; --pagefind-ui-border-radius: 14px; --pagefind-ui-font: inherit; }</style>

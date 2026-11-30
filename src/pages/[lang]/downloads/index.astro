@@ -1,5 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/PageHero.astro';
 import { getLangStaticPaths, useTranslations, type Lang } from '../../../i18n/ui';
 import { getFigures, getReport } from '../../../lib/content';
 export const getStaticPaths = getLangStaticPaths;
@@ -14,23 +15,28 @@ const files = [
 ];
 ---
 <Base lang={lang} title={t('downloads.title')} description={t('downloads.intro')}>
+  <PageHero title={t('downloads.title')} intro={t('downloads.intro')} />
   <div class="container narrow section">
-    <h1>{t('downloads.title')}</h1>
-    <p>{t('downloads.intro')}</p>
     <ul class="files">
       {files.map((f) => (
         <li class="file">
           <span class="type" aria-hidden="true">{f.type}</span>
           <a href={f.href} download>{f.name} <span class="visually-hidden">({f.type})</span></a>
+          <span class="arrow" aria-hidden="true">↓</span>
         </li>
       ))}
     </ul>
   </div>
 </Base>
 <style>
-  .narrow { max-inline-size: 50rem; }
-  .files { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
-  .file { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--radius); }
-  .type { font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary); background: var(--c-primary-soft); border-radius: 6px; padding: var(--s-1) var(--s-2); min-inline-size: 3.2rem; text-align: center; }
-  .file a { font-weight: 600; }
+  .files { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); }
+  .file { position: relative; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-5); border: 1px solid var(--c-line); border-radius: var(--radius); transition: translate 0.3s var(--ease), box-shadow 0.3s, border-color 0.2s; }
+  .file:hover { translate: 0 -3px; border-color: var(--c-primary); box-shadow: var(--shadow); }
+  .type { flex: none; font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary); background: var(--c-primary-soft); border-radius: 10px; padding: var(--s-3) var(--s-2); min-inline-size: 3.75rem; text-align: center; }
+  .file a { font-weight: 600; color: var(--c-ink); text-decoration: none; margin-inline-end: auto; }
+  /* the whole row is the link's hit area and focus target */
+  .file a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+  .file a:focus-visible { outline: none; }
+  .file a:focus-visible::after { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+  .arrow { color: var(--c-primary); font-size: 1.4rem; }
 </style>

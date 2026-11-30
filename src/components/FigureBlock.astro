@@ -30,9 +30,10 @@ const downloadHref = f.kind === 'chart' ? `/figures/${f.figId}-${lang}.svg` : f.
 <figure class="fig" id={f.figId}>
   <Heading class="fig-title"><span class="fig-num">{figLabel}</span> {f.title}</Heading>
 
-  <button class="fig-media" type="button" data-open={`dlg-${uid}`} aria-label={`${t('figure.enlarge')}: ${f.title}`}>
+  <div class="fig-media">
     {f.kind === 'chart' ? <Fragment set:html={svg} /> : <img src={f.image} alt={f.alt} loading="lazy" decoding="async" width="760" height="420" />}
-  </button>
+    <button class="fig-zoom" type="button" data-open={`dlg-${uid}`} aria-label={`${t('figure.enlarge')}: ${f.title}`}></button>
+  </div>
 
   <figcaption>
     <p>{f.caption}</p>
@@ -83,11 +84,17 @@ const downloadHref = f.kind === 'chart' ? `/figures/${f.figId}-${lang}.svg` : f.
 <style>
   .fig { margin: 0 0 var(--s-7); }
   .fig-title { font-size: var(--fs-md); }
-  .fig-num { color: var(--c-warm); margin-inline-end: var(--s-2); }
+  .fig-num { display: inline-block; font-size: var(--fs-sm); color: #fff; background: var(--theme, var(--c-primary)); border-radius: 6px; padding-inline: var(--s-3); margin-inline-end: var(--s-2); vertical-align: middle; }
   .fig-media {
-    display: block; inline-size: 100%; padding: var(--s-3); cursor: zoom-in;
+    position: relative; padding: var(--s-4);
     background: var(--c-bg); border: 1px solid var(--c-line); border-radius: var(--radius);
+    box-shadow: var(--shadow); transition: box-shadow 0.3s var(--ease), border-color 0.3s;
   }
+  .fig-media:hover { border-color: var(--c-primary); box-shadow: var(--shadow-lift); }
+  /* the button covers the figure, so the chart keeps its own accessible name */
+  .fig-zoom { position: absolute; inset: 0; inline-size: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: zoom-in; }
+  .fig-zoom::after { content: '⤢' / ''; position: absolute; inset-block-start: var(--s-3); inset-inline-end: var(--s-3); display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%; background: var(--c-navy); color: #fff; font-size: 1.1rem; opacity: 0.75; transition: opacity 0.2s, scale 0.25s var(--ease); }
+  .fig-zoom:hover::after, .fig-zoom:focus-visible::after { opacity: 1; scale: 1.1; }
   .fig-media :global(svg), .fig-media img { display: block; inline-size: 100%; block-size: auto; }
   figcaption { margin-block-start: var(--s-3); color: var(--c-ink-soft); }
   .fig-source { font-size: var(--fs-sm); }
@@ -99,7 +106,9 @@ const downloadHref = f.kind === 'chart' ? `/figures/${f.figId}-${lang}.svg` : f.
   th, td { padding: var(--s-1) var(--s-3); text-align: start; border-block-end: 1px solid var(--c-line); }
   thead th { position: sticky; inset-block-start: 0; background: var(--c-surface); }
   .lightbox { border: 0; padding: 0; border-radius: var(--radius); inline-size: min(96vw, 1100px); max-block-size: 94vh; }
-  .lightbox::backdrop { background: rgb(19 35 42 / 0.8); }
+  .lightbox::backdrop { background: rgb(7 32 47 / 0.85); backdrop-filter: blur(4px); }
+  .lightbox[open] { animation: pop 0.3s var(--ease); }
+  @keyframes pop { from { opacity: 0; scale: 0.96; } }
   .lightbox-inner { padding: var(--s-5); }
   .lightbox-inner :global(svg), .lightbox-inner img { inline-size: 100%; block-size: auto; }
   .lightbox-close { float: inline-end; font: inherit; font-weight: 600; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 999px; padding: var(--s-1) var(--s-4); cursor: pointer; }

@@ -25,5 +25,6 @@ const t = useTranslations(lang);
 <style>
   .lite-video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius); overflow: hidden; }
   .lite-video img, .lite-video :global(iframe) { inline-size: 100%; block-size: 100%; object-fit: cover; border: 0; }
-  .lite-video button { position: absolute; inset: 0; margin: auto; inline-size: 72px; block-size: 72px; border-radius: 50%; border: 0; font-size: 1.6rem; background: var(--c-warm); color: #fff; cursor: pointer; }
+  .lite-video button { position: absolute; inset: 0; margin: auto; inline-size: 72px; block-size: 72px; border-radius: 50%; border: 0; font-size: 1.6rem; background: var(--c-warm); color: #fff; cursor: pointer; transition: scale 0.25s; }
+  .lite-video button:hover { scale: 1.1; }
 </style>

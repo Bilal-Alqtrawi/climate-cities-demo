@@ -1,10 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { useTranslations } from '../i18n/ui';
+const en = useTranslations('en');
+const ar = useTranslations('ar');
 ---
-<Base lang="en" title="Page not found">
+<Base lang="en" title={en('notFound')}>
+  <PageHero title={en('notFound')} eyebrow="404" />
   <div class="container section">
-    <h1>Page not found</h1>
-    <p>The page you are looking for doesn't exist. <a href="/en/">Go to the report home</a>.</p>
-    <p lang="ar" dir="rtl">الصفحة غير موجودة. <a href="/ar/">اذهب إلى الصفحة الرئيسية</a>.</p>
+    <p>{en('notFound.body')} <a href="/en/">Go to the report home</a>.</p>
+    <p lang="ar" dir="rtl">{ar('notFound.body')} <a href="/ar/">اذهب إلى الصفحة الرئيسية</a>.</p>
   </div>
 </Base>
