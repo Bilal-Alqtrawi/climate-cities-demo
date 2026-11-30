@@ -59,15 +59,15 @@ export function lineChartSvg(points: Point[], labels: Labels, lang: 'en' | 'ar',
 ${yTicks
   .map(
     (v) =>
-      `<line x1="${m.left}" x2="${W - m.right}" y1="${sy(v)}" y2="${sy(v)}" stroke="${v === 0 ? '#46585f' : '#d5dfdd'}" stroke-width="${v === 0 ? 1.2 : 1}"/><text x="${m.left - 10}" y="${sy(v) + 4}" text-anchor="end" font-size="13" fill="#46585f">${fmt(v, lang)}</text>`
+      `<line x1="${m.left}" x2="${W - m.right}" y1="${sy(v)}" y2="${sy(v)}" stroke="${v === 0 ? '#475a6b' : '#dbe3ea'}" stroke-width="${v === 0 ? 1.2 : 1}"/><text x="${m.left - 10}" y="${sy(v) + 4}" text-anchor="end" font-size="13" fill="#475a6b">${fmt(v, lang)}</text>`
   )
   .join('')}
-${xTicks.map((v) => `<text x="${sx(v)}" y="${H - m.bottom + 22}" text-anchor="middle" font-size="13" fill="#46585f">${yr(v, lang)}</text>`).join('')}
-<path d="${path}" fill="none" stroke="#b4400b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="${sx(peak.x)}" cy="${sy(peak.y)}" r="4.5" fill="#b4400b"/>
-<text x="${sx(peak.x) - 8}" y="${sy(peak.y) - 10}" text-anchor="end" font-size="13" font-weight="600" fill="#13232a">${yr(peak.x, lang)}: ${fmt(peak.y, lang)}°</text>
-<text x="${m.left + iw / 2}" y="${H - 8}" text-anchor="middle" font-size="13" fill="#13232a">${labels.xAxis}</text>
-<text transform="translate(16 ${m.top + ih / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#13232a">${labels.yAxis}</text>
+${xTicks.map((v) => `<text x="${sx(v)}" y="${H - m.bottom + 22}" text-anchor="middle" font-size="13" fill="#475a6b">${yr(v, lang)}</text>`).join('')}
+<path class="chart-line" pathLength="1" d="${path}" fill="none" stroke="#b3380f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="chart-peak" cx="${sx(peak.x)}" cy="${sy(peak.y)}" r="4.5" fill="#b3380f"/>
+<text class="chart-peak" x="${sx(peak.x) - 8}" y="${sy(peak.y) - 10}" text-anchor="end" font-size="13" font-weight="600" fill="#0b1f30">${yr(peak.x, lang)}: ${fmt(peak.y, lang)}°</text>
+<text x="${m.left + iw / 2}" y="${H - 8}" text-anchor="middle" font-size="13" fill="#0b1f30">${labels.xAxis}</text>
+<text transform="translate(16 ${m.top + ih / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#0b1f30">${labels.yAxis}</text>
 <desc>Last value ${last.x}: ${last.y}</desc>
 </svg>`;
 }
