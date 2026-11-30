@@ -1,0 +1,140 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+
+/* ---------- Design tokens ---------- */
+:root {
+  /* colour (all text pairs ≥ 4.5:1 on their backgrounds) */
+  --c-ink: #13232a;
+  --c-ink-soft: #46585f;
+  --c-bg: #ffffff;
+  --c-surface: #f3f6f5;
+  --c-line: #d5dfdd;
+  --c-primary: #0b5563;
+  --c-primary-ink: #ffffff;
+  --c-primary-soft: #e2eff0;
+  --c-warm: #b4400b;
+  --c-warm-soft: #fbeee6;
+  --c-focus: #b4400b;
+
+  /* type */
+  --font-en: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-ar: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
+  --fs-sm: 0.875rem;
+  --fs-base: 1.0625rem;
+  --fs-md: 1.25rem;
+  --fs-lg: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --fs-xl: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+  --lh: 1.65;
+
+  /* space */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  --radius: 10px;
+  --max: 72rem;
+  --measure: 68ch;
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+html[lang='ar'] { --font: var(--font-ar); --lh: 1.85; }
+html:not([lang='ar']) { --font: var(--font-en); }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  line-height: var(--lh);
+  color: var(--c-ink);
+  background: var(--c-bg);
+}
+
+h1, h2, h3 { line-height: 1.25; margin-block: 0 var(--s-4); text-wrap: balance; }
+h1 { font-size: var(--fs-xl); font-weight: 700; }
+h2 { font-size: var(--fs-lg); font-weight: 700; }
+h3 { font-size: var(--fs-md); font-weight: 600; }
+p { margin-block: 0 var(--s-4); max-inline-size: var(--measure); }
+img, svg { max-inline-size: 100%; block-size: auto; }
+
+a { color: var(--c-primary); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.container { inline-size: min(100% - 2 * var(--s-5), var(--max)); margin-inline: auto; }
+.prose { max-inline-size: var(--measure); }
+.prose h2 { margin-block-start: var(--s-6); }
+.prose ul, .prose ol { padding-inline-start: var(--s-5); }
+
+.visually-hidden {
+  position: absolute !important;
+  inline-size: 1px; block-size: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: var(--s-4);
+  inset-block-start: -100px;
+  background: var(--c-primary);
+  color: var(--c-primary-ink);
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--radius);
+  z-index: 100;
+}
+.skip-link:focus { inset-block-start: var(--s-4); }
+
+.eyebrow {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-warm);
+  margin-block-end: var(--s-2);
+}
+html[lang='ar'] .eyebrow { letter-spacing: 0; text-transform: none; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid var(--c-primary);
+  cursor: pointer;
+}
+.btn-primary { background: var(--c-primary); color: var(--c-primary-ink); }
+.btn-ghost { background: transparent; color: var(--c-primary); }
+.btn:hover { filter: brightness(1.08); }
+
+.section { padding-block: var(--s-7); }
+.section-alt { background: var(--c-surface); }
+
+/* icons that point "forward" flip in RTL */
+.flip-rtl { display: inline-block; }
+[dir='rtl'] .flip-rtl { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

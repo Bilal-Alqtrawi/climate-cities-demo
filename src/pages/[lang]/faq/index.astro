@@ -1,0 +1,29 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getLangStaticPaths, useTranslations, type Lang } from '../../../i18n/ui';
+import { byLang } from '../../../lib/content';
+import { render } from 'astro:content';
+export const getStaticPaths = getLangStaticPaths;
+const lang = Astro.params.lang as Lang;
+const t = useTranslations(lang);
+const items = (await byLang('faq', lang)).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(items.map(async (i) => ({ q: i.data.question, Content: (await render(i)).Content })));
+---
+<Base lang={lang} title={t('faq.title')}>
+  <div class="container narrow section">
+    <h1>{t('faq.title')}</h1>
+    {rendered.map(({ q, Content }) => (
+      <details class="faq">
+        <summary><h2>{q}</h2></summary>
+        <div class="prose"><Content /></div>
+      </details>
+    ))}
+  </div>
+</Base>
+<style>
+  .narrow { max-inline-size: 50rem; }
+  .faq { border-block-end: 1px solid var(--c-line); padding-block: var(--s-3); }
+  .faq summary { cursor: pointer; list-style-position: outside; }
+  .faq summary h2 { display: inline; font-size: var(--fs-md); margin: 0; }
+  .faq .prose { padding-block-start: var(--s-3); color: var(--c-ink-soft); }
+</style>

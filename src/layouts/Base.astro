@@ -1,0 +1,194 @@
+---
+import '../styles/global.css';
+import { dir, locales, otherLang, switchLangPath, useTranslations, type Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+}
+
+const { lang, title, description, ogType = 'website' } = Astro.props;
+const t = useTranslations(lang);
+const siteTitle = `${t('site.title')} — ${t('site.subtitle')}`;
+const pageTitle = title ? `${title} | ${siteTitle}` : siteTitle;
+const desc = description ?? t('site.description');
+const path = Astro.url.pathname;
+const canonical = new URL(path, Astro.site);
+const other = otherLang(lang);
+const ogImage = new URL('/og-default.png', Astro.site);
+
+const nav = [
+  { href: `/${lang}/`, label: t('nav.home') },
+  { href: `/${lang}/#chapters`, label: t('nav.chapters') },
+  { href: `/${lang}/figures/`, label: t('nav.figures') },
+  { href: `/${lang}/faq/`, label: t('nav.faq') },
+  { href: `/${lang}/downloads/`, label: t('nav.downloads') },
+  { href: `/${lang}/search/`, label: t('nav.search') },
+];
+const isCurrent = (href: string) => href === path;
+---
+
+<!doctype html>
+<html lang={lang} dir={dir(lang)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {locales.map((l) => <link rel="alternate" hreflang={l} href={new URL(switchLangPath(path, l), Astro.site)} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(switchLangPath(path, 'en'), Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#0b5563" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === 'ar' ? 'ar_AR' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={desc} />
+    <meta name="twitter:image" content={ogImage} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t('skip')}</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href={`/${lang}/`}>
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="3" y="15" width="6" height="14" rx="1" />
+            <rect x="11" y="9" width="6" height="20" rx="1" />
+            <rect x="19" y="4" width="6" height="25" rx="1" />
+            <circle cx="27" cy="7" r="3" class="sun" />
+          </svg>
+          <span>
+            <strong>{t('site.title')}</strong>
+            <small>{t('site.subtitle')}</small>
+          </span>
+        </a>
+
+        <nav aria-label={t('nav.menu')}>
+          <ul class="nav-list">
+            {
+              nav.map((item) => (
+                <li>
+                  <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <a
+          class="lang-switch"
+          href={switchLangPath(path, other)}
+          hreflang={other}
+          lang={other}
+          aria-label={t('lang.switchLabel')}
+        >
+          {t('lang.switch')}
+        </a>
+      </div>
+      <div class="demo-banner" role="note">
+        <p class="container">{t('demo.note')}</p>
+      </div>
+    </header>
+
+
+    <main id="main" tabindex="-1" data-pagefind-body>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>{t('demo.note')}</p>
+        <p>{t('credit.data')}</p>
+        <p>
+          {t('credit.built')} ·
+          <a href="https://bilal-alqtrawi.github.io/BA-Portfolio/">Portfolio</a> ·
+          <a href="https://github.com/Bilal-Alqtrawi">GitHub</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    border-block-end: 1px solid var(--c-line);
+    background: var(--c-bg);
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 20;
+  }
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    padding-block: var(--s-3);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    color: var(--c-ink);
+    text-decoration: none;
+    margin-inline-end: auto;
+  }
+  .brand span { display: grid; line-height: 1.2; }
+  .brand small { color: var(--c-ink-soft); font-size: var(--fs-sm); }
+  .brand-mark { inline-size: 32px; fill: var(--c-primary); }
+  .brand-mark .sun { fill: var(--c-warm); }
+  .nav-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-1) var(--s-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .nav-list a { color: var(--c-ink); text-decoration: none; padding-block: var(--s-2); display: inline-block; }
+  .nav-list a:hover, .nav-list a[aria-current='page'] { color: var(--c-primary); text-decoration: underline; }
+  .lang-switch {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    border: 1px solid var(--c-line);
+    border-radius: 999px;
+    padding: var(--s-1) var(--s-4);
+    text-decoration: none;
+  }
+  .demo-banner p { margin-block: 0; max-inline-size: var(--max); }
+  .demo-banner {
+    margin: 0;
+    background: var(--c-warm-soft);
+    color: var(--c-ink);
+    font-size: var(--fs-sm);
+    padding-block: var(--s-2);
+  }
+  main:focus { outline: none; }
+  .site-footer {
+    margin-block-start: var(--s-8);
+    background: var(--c-ink);
+    color: #e6eeec;
+    padding-block: var(--s-6);
+    font-size: var(--fs-sm);
+  }
+  .site-footer a { color: #ffffff; }
+  .nav-list a { white-space: nowrap; }
+  @media (max-width: 760px) {
+    .header-inner > nav { order: 3; inline-size: 100%; }
+    .nav-list { overflow-x: auto; flex-wrap: nowrap; padding-block-end: var(--s-1); }
+  }
+</style>

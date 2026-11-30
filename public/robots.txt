@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /admin/
+Sitemap: https://climate-cities-demo.vercel.app/sitemap-index.xml

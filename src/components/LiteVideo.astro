@@ -1,0 +1,29 @@
+---
+// Shows a thumbnail; the YouTube iframe (≈ 500 KB+) only loads after a click.
+import { useTranslations, type Lang } from '../i18n/ui';
+interface Props { id: string; title: string; lang: Lang }
+const { id, title, lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<div class="lite-video" data-id={id} data-title={title}>
+  <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" />
+  <button type="button" aria-label={`${t('video.play')}: ${title}`}>▶</button>
+</div>
+<script>
+  document.querySelectorAll<HTMLDivElement>('.lite-video').forEach((el) => {
+    el.querySelector('button')?.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${el.dataset.id}?autoplay=1`;
+      f.title = el.dataset.title ?? '';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture';
+      f.allowFullscreen = true;
+      el.replaceChildren(f);
+      f.focus();
+    });
+  });
+</script>
+<style>
+  .lite-video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius); overflow: hidden; }
+  .lite-video img, .lite-video :global(iframe) { inline-size: 100%; block-size: 100%; object-fit: cover; border: 0; }
+  .lite-video button { position: absolute; inset: 0; margin: auto; inline-size: 72px; block-size: 72px; border-radius: 50%; border: 0; font-size: 1.6rem; background: var(--c-warm); color: #fff; cursor: pointer; }
+</style>

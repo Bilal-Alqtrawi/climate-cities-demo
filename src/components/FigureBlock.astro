@@ -1,0 +1,106 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { lineChartSvg, loadSeries } from '../lib/chart';
+import { useTranslations, type Lang } from '../i18n/ui';
+
+interface Props {
+  figure: CollectionEntry<'figures'>;
+  lang: Lang;
+  number: number;
+  headingLevel?: 'h2' | 'h3';
+}
+const { figure, lang, number, headingLevel = 'h3' } = Astro.props;
+const t = useTranslations(lang);
+const f = figure.data;
+const Heading = headingLevel;
+const uid = `${f.figId}-${lang}`;
+const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
+const yf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { useGrouping: false });
+
+let svg = '';
+let rows: { x: number; y: number }[] = [];
+if (f.kind === 'chart' && f.data) {
+  rows = loadSeries(f.data);
+  svg = lineChartSvg(rows, { xAxis: t('chart.yearAxis'), yAxis: t('chart.valueAxis'), title: f.title, desc: f.alt }, lang, uid);
+}
+const figLabel = lang === 'ar' ? `الشكل ${yf.format(number)}` : `Figure ${number}`;
+const downloadHref = f.kind === 'chart' ? `/figures/${f.figId}-${lang}.svg` : f.image;
+---
+
+<figure class="fig" id={f.figId}>
+  <Heading class="fig-title"><span class="fig-num">{figLabel}</span> {f.title}</Heading>
+
+  <button class="fig-media" type="button" data-open={`dlg-${uid}`} aria-label={`${t('figure.enlarge')}: ${f.title}`}>
+    {f.kind === 'chart' ? <Fragment set:html={svg} /> : <img src={f.image} alt={f.alt} loading="lazy" decoding="async" width="760" height="420" />}
+  </button>
+
+  <figcaption>
+    <p>{f.caption}</p>
+    <p class="fig-source"><strong>{t('figure.source')}:</strong> {f.source}</p>
+    <div class="fig-actions">
+      <a class="btn btn-ghost" href={downloadHref} download>{t('figure.download')}</a>
+      {f.kind === 'chart' && f.data && <a class="btn btn-ghost" href={`/data/${f.data}.csv`} download>{t('figure.downloadData')}</a>}
+    </div>
+    {
+      rows.length > 0 && (
+        <details class="fig-data">
+          <summary>{t('figure.viewData')}</summary>
+          <div class="table-wrap" tabindex="0" role="region" aria-label={`${t('figure.viewData')}: ${f.title}`}>
+            <table>
+              <caption class="visually-hidden">{f.title}</caption>
+              <thead><tr><th scope="col">{t('chart.colYear')}</th><th scope="col">{t('chart.colValue')}</th></tr></thead>
+              <tbody>
+                {rows.slice().reverse().map((r) => <tr><th scope="row">{yf.format(r.x)}</th><td>{nf.format(r.y)}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )
+    }
+  </figcaption>
+
+  <dialog class="lightbox" id={`dlg-${uid}`} aria-label={f.title}>
+    <div class="lightbox-inner">
+      <button class="lightbox-close" type="button" data-close>{t('figure.close')} ✕</button>
+      {f.kind === 'chart' ? <Fragment set:html={svg.replaceAll(`id="${uid}-`, `id="${uid}-lb-`).replace(`aria-labelledby="${uid}-t ${uid}-d"`, `aria-labelledby="${uid}-lb-t ${uid}-lb-d"`)} /> : <img src={f.image} alt={f.alt} />}
+      <p>{f.caption}</p>
+    </div>
+  </dialog>
+</figure>
+
+<script>
+  // Native <dialog>: focus is trapped and Esc closes it for free.
+  document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((btn) => {
+    const dlg = document.getElementById(btn.dataset.open!) as HTMLDialogElement | null;
+    if (!dlg) return;
+    btn.addEventListener('click', () => dlg.showModal());
+    dlg.querySelector('[data-close]')?.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => btn.focus());
+  });
+</script>
+
+<style>
+  .fig { margin: 0 0 var(--s-7); }
+  .fig-title { font-size: var(--fs-md); }
+  .fig-num { color: var(--c-warm); margin-inline-end: var(--s-2); }
+  .fig-media {
+    display: block; inline-size: 100%; padding: var(--s-3); cursor: zoom-in;
+    background: var(--c-bg); border: 1px solid var(--c-line); border-radius: var(--radius);
+  }
+  .fig-media :global(svg), .fig-media img { display: block; inline-size: 100%; block-size: auto; }
+  figcaption { margin-block-start: var(--s-3); color: var(--c-ink-soft); }
+  .fig-source { font-size: var(--fs-sm); }
+  .fig-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-block-end: var(--s-3); }
+  .fig-actions .btn { padding: var(--s-2) var(--s-4); font-size: var(--fs-sm); }
+  .fig-data summary { cursor: pointer; font-weight: 600; color: var(--c-primary); }
+  .table-wrap { max-block-size: 18rem; overflow: auto; margin-block-start: var(--s-2); border: 1px solid var(--c-line); border-radius: var(--radius); }
+  table { border-collapse: collapse; inline-size: 100%; font-size: var(--fs-sm); }
+  th, td { padding: var(--s-1) var(--s-3); text-align: start; border-block-end: 1px solid var(--c-line); }
+  thead th { position: sticky; inset-block-start: 0; background: var(--c-surface); }
+  .lightbox { border: 0; padding: 0; border-radius: var(--radius); inline-size: min(96vw, 1100px); max-block-size: 94vh; }
+  .lightbox::backdrop { background: rgb(19 35 42 / 0.8); }
+  .lightbox-inner { padding: var(--s-5); }
+  .lightbox-inner :global(svg), .lightbox-inner img { inline-size: 100%; block-size: auto; }
+  .lightbox-close { float: inline-end; font: inherit; font-weight: 600; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 999px; padding: var(--s-1) var(--s-4); cursor: pointer; }
+</style>

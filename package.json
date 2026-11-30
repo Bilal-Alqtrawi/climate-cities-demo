@@ -1,0 +1,30 @@
+{
+  "name": "climate-cities-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Climate & Cities 2026 — Demo Report: a bilingual (EN/AR) accessible report microsite built with Astro + Decap CMS.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist",
+    "preview": "astro preview",
+    "check": "astro check",
+    "cms": "decap-server"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "decap-server": "^3.11.6",
+    "pagefind": "^1.6.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

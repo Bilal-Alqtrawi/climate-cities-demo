@@ -1,0 +1,109 @@
+---
+import Base from '../../layouts/Base.astro';
+import FigureBlock from '../../components/FigureBlock.astro';
+import LiteVideo from '../../components/LiteVideo.astro';
+import { getLangStaticPaths, useTranslations, type Lang } from '../../i18n/ui';
+import { byLang, getChapters, getFigures, getReport, slugOf } from '../../lib/content';
+import { render } from 'astro:content';
+
+export const getStaticPaths = getLangStaticPaths;
+const lang = Astro.params.lang as Lang;
+const t = useTranslations(lang);
+const report = await getReport(lang);
+const chapters = await getChapters(lang);
+const figures = await getFigures(lang);
+const headlines = (await byLang('headlines', lang)).sort((a, b) => a.data.order - b.data.order);
+const rendered = await Promise.all(headlines.map(async (h) => ({ h, Content: (await render(h)).Content })));
+const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
+const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar' : 'en-GB', { dateStyle: 'long' }).format(new Date(report.published));
+---
+
+<Base lang={lang}>
+  <section class="hero">
+    <div class="container hero-inner">
+      <p class="eyebrow">{t('site.subtitle')} · {date}</p>
+      <h1>{report.title}</h1>
+      <p class="lead">{report.subtitle}</p>
+      <p class="summary">{report.summary}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#headlines">{t('home.readReport')}</a>
+        <a class="btn btn-ghost" href={report.pdfUrl} download>{t('home.downloadPdf')}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="headlines" aria-labelledby="hl-title">
+    <div class="container">
+      <h2 id="hl-title">{t('home.headlines')}</h2>
+      <p>{t('home.headlinesIntro')}</p>
+      <ol class="headlines">
+        {
+          rendered.map(({ h, Content }) => (
+            <li class="headline">
+              <span class="hl-num" aria-hidden="true">{nf.format(h.data.order)}</span>
+              <h3>{h.data.statement}</h3>
+              <div class="hl-body"><Content /></div>
+              <a href={`/${lang}/chapters/${h.data.chapter}/`}>
+                {t('chapter.readMore')} <span class="flip-rtl" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  {figures[0] && (
+    <section class="section section-alt" aria-labelledby="kf-title">
+      <div class="container narrow">
+        <p class="eyebrow" id="kf-title">{t('home.keyFigure')}</p>
+        <FigureBlock figure={figures[0]} lang={lang} number={1} headingLevel="h2" />
+      </div>
+    </section>
+  )}
+
+  <section class="section" id="chapters" aria-labelledby="ch-title">
+    <div class="container">
+      <h2 id="ch-title">{t('home.chapters')}</h2>
+      <ul class="chapter-grid">
+        {
+          chapters.map((c) => (
+            <li>
+              <a class="chapter-card" href={`/${lang}/chapters/${slugOf(c.id)}/`}>
+                <span class="eyebrow">{t('chapter.label')} {nf.format(c.data.number)}</span>
+                <span class="chapter-title">{c.data.title}</span>
+                <span class="chapter-sum">{c.data.summary}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {report.videoId && (
+    <section class="section">
+      <div class="container narrow"><LiteVideo id={report.videoId} title={report.videoTitle ?? report.title} lang={lang} /></div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .hero { background: linear-gradient(160deg, var(--c-primary-soft), var(--c-bg) 70%); padding-block: var(--s-8) var(--s-7); }
+  .hero h1 { margin-block-end: var(--s-3); }
+  .lead { font-size: var(--fs-md); font-weight: 600; color: var(--c-primary); }
+  .summary { color: var(--c-ink-soft); }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-block-start: var(--s-5); }
+  .narrow { max-inline-size: 60rem; }
+  .headlines { list-style: none; padding: 0; margin: var(--s-5) 0 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .headline { position: relative; padding: var(--s-5); padding-block-start: var(--s-6); border: 1px solid var(--c-line); border-block-start: 4px solid var(--c-warm); border-radius: var(--radius); background: var(--c-bg); }
+  .headline h3 { font-size: 1.125rem; }
+  .hl-num { position: absolute; inset-block-start: var(--s-3); inset-inline-end: var(--s-4); font-weight: 700; font-size: 1.5rem; color: var(--c-line); }
+  .hl-body { color: var(--c-ink-soft); font-size: 0.975rem; }
+  .headline a { font-weight: 600; }
+  .chapter-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .chapter-card { display: grid; gap: var(--s-2); block-size: 100%; padding: var(--s-5); text-decoration: none; color: var(--c-ink); background: var(--c-surface); border-radius: var(--radius); border: 1px solid transparent; }
+  .chapter-card:hover { border-color: var(--c-primary); }
+  .chapter-title { font-size: var(--fs-md); font-weight: 700; color: var(--c-primary); }
+  .chapter-sum { color: var(--c-ink-soft); }
+</style>

@@ -1,0 +1,80 @@
+---
+import Base from '../../../layouts/Base.astro';
+import FigureBlock from '../../../components/FigureBlock.astro';
+import { locales, useTranslations, type Lang } from '../../../i18n/ui';
+import { getChapters, getFigures, slugOf } from '../../../lib/content';
+import { render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const lang of locales) {
+    const chapters = await getChapters(lang);
+    for (const c of chapters) paths.push({ params: { lang, slug: slugOf(c.id) } });
+  }
+  return paths;
+}
+
+const { lang, slug } = Astro.params as { lang: Lang; slug: string };
+const t = useTranslations(lang);
+const chapters = await getChapters(lang);
+const idx = chapters.findIndex((c) => slugOf(c.id) === slug);
+const chapter = chapters[idx];
+const { Content, headings } = await render(chapter);
+const allFigs = await getFigures(lang);
+const figs = chapter.data.figures.map((id) => allFigs.find((f) => f.data.figId === id)).filter((f) => !!f);
+const prev = chapters[idx - 1];
+const next = chapters[idx + 1];
+const nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US');
+---
+
+<Base lang={lang} title={chapter.data.title} description={chapter.data.summary} ogType="article">
+  <div class="container layout">
+    <aside class="toc">
+      <nav aria-labelledby="toc-title">
+        <p class="toc-title" id="toc-title">{t('chapter.inThisReport')}</p>
+        <ol>
+          {chapters.map((c) => (
+            <li><a href={`/${lang}/chapters/${slugOf(c.id)}/`} aria-current={c.id === chapter.id ? 'page' : undefined}>{nf.format(c.data.number)}. {c.data.title}</a></li>
+          ))}
+        </ol>
+        {headings.length > 0 && (
+          <ul class="toc-sub">
+            {headings.filter((h) => h.depth === 2).map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          </ul>
+        )}
+      </nav>
+    </aside>
+
+    <article>
+      <p class="eyebrow">{t('chapter.label')} {nf.format(chapter.data.number)}</p>
+      <h1>{chapter.data.title}</h1>
+      <p class="lead">{chapter.data.summary}</p>
+      <div class="prose"><Content /></div>
+
+      {figs.length > 0 && (
+        <section aria-labelledby="ch-figs" class="ch-figs">
+          <h2 id="ch-figs">{t('chapter.figures')}</h2>
+          {figs.map((f) => <FigureBlock figure={f} lang={lang} number={f.data.order} />)}
+        </section>
+      )}
+
+      <nav class="pager" aria-label={lang === 'ar' ? 'التنقل بين الفصول' : 'Chapter navigation'}>
+        {prev ? <a rel="prev" href={`/${lang}/chapters/${slugOf(prev.id)}/`}><span class="flip-rtl" aria-hidden="true">←</span> {t('chapter.prev')}: {prev.data.title}</a> : <span />}
+        {next && <a rel="next" href={`/${lang}/chapters/${slugOf(next.id)}/`}>{t('chapter.next')}: {next.data.title} <span class="flip-rtl" aria-hidden="true">→</span></a>}
+      </nav>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .layout { display: grid; gap: var(--s-6); padding-block: var(--s-7); }
+  @media (min-width: 960px) { .layout { grid-template-columns: 16rem minmax(0, 1fr); } .toc nav { position: sticky; inset-block-start: 6rem; } }
+  .toc-title { font-weight: 700; font-size: var(--fs-sm); color: var(--c-ink-soft); }
+  .toc ol, .toc ul { list-style: none; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
+  .toc a { color: var(--c-ink); text-decoration: none; }
+  .toc a[aria-current='page'] { color: var(--c-primary); font-weight: 700; }
+  .toc-sub { border-inline-start: 2px solid var(--c-line); padding-inline-start: var(--s-3) !important; }
+  .lead { font-size: var(--fs-md); color: var(--c-ink-soft); }
+  .ch-figs { margin-block-start: var(--s-7); }
+  .pager { display: flex; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; border-block-start: 1px solid var(--c-line); padding-block-start: var(--s-5); font-weight: 600; }
+</style>

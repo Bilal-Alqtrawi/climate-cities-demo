@@ -1,0 +1,97 @@
+# Decap CMS — content dashboard for non-technical editors.
+# Local test: run `npm run cms` in one terminal and `npm run dev` in another, then open http://localhost:4321/admin/
+# Production: set `repo` below to your GitHub repo, then follow README → "CMS login on Vercel".
+backend:
+  name: github
+  repo: Bilal-Alqtrawi/climate-cities-demo
+  branch: main
+local_backend: true
+
+media_folder: public/uploads
+public_folder: /uploads
+publish_mode: simple
+
+i18n:
+  structure: multiple_folders
+  locales: [en, ar]
+  default_locale: en
+
+collections:
+  - name: report
+    label: Report (cover)
+    label_singular: Report
+    folder: src/content/report
+    extension: json
+    format: json
+    i18n: true
+    create: false
+    identifier_field: title
+    slug: report
+    fields:
+      - { name: title, label: Title, widget: string, i18n: true }
+      - { name: subtitle, label: Subtitle, widget: string, i18n: true }
+      - { name: published, label: Publication date, widget: datetime, format: 'YYYY-MM-DD', time_format: false, i18n: duplicate }
+      - { name: summary, label: Summary, widget: text, i18n: true }
+      - { name: pdfUrl, label: Full report PDF, widget: file, i18n: duplicate }
+      - { name: pdfSize, label: File label, widget: string, i18n: duplicate }
+      - { name: videoId, label: YouTube video ID (optional), widget: string, required: false, i18n: duplicate }
+      - { name: videoTitle, label: Video title, widget: string, required: false, i18n: true }
+
+  - name: headlines
+    label: Headline statements
+    folder: src/content/headlines
+    create: true
+    i18n: true
+    identifier_field: statement
+    slug: '{{fields.order}}-{{slug}}'
+    sortable_fields: [order]
+    fields:
+      - { name: order, label: Order, widget: number, value_type: int, i18n: duplicate }
+      - { name: statement, label: Statement (one short sentence), widget: string, i18n: true }
+      - { name: chapter, label: Related chapter (file name, e.g. 01-heat), widget: string, i18n: duplicate }
+      - { name: body, label: Explanation, widget: markdown, i18n: true }
+
+  - name: chapters
+    label: Chapters
+    folder: src/content/chapters
+    create: true
+    i18n: true
+    identifier_field: title
+    slug: '{{fields.number}}-{{slug}}'
+    sortable_fields: [number]
+    fields:
+      - { name: number, label: Chapter number, widget: number, value_type: int, i18n: duplicate }
+      - { name: title, label: Title, widget: string, i18n: true }
+      - { name: summary, label: One-line summary, widget: string, i18n: true }
+      - { name: figures, label: Figure IDs in this chapter, widget: list, required: false, i18n: duplicate }
+      - { name: body, label: Chapter text, widget: markdown, i18n: true }
+
+  - name: figures
+    label: Figures
+    folder: src/content/figures
+    create: true
+    i18n: true
+    identifier_field: title
+    slug: '{{fields.figId}}'
+    fields:
+      - { name: figId, label: Figure ID (e.g. fig-3), widget: string, i18n: duplicate }
+      - { name: order, label: Figure number, widget: number, value_type: int, i18n: duplicate }
+      - { name: title, label: Title, widget: string, i18n: true }
+      - { name: caption, label: Caption, widget: text, i18n: true }
+      - { name: alt, label: Alt text (describe what the figure shows), widget: text, i18n: true }
+      - { name: kind, label: Type, widget: select, options: [image, chart], default: image, i18n: duplicate }
+      - { name: image, label: Image (for type = image), widget: image, required: false, i18n: duplicate }
+      - { name: data, label: Dataset name (for type = chart), widget: string, required: false, i18n: duplicate }
+      - { name: source, label: Source / credit, widget: string, i18n: true }
+
+  - name: faq
+    label: FAQ
+    folder: src/content/faq
+    create: true
+    i18n: true
+    identifier_field: question
+    slug: '{{fields.order}}'
+    fields:
+      - { name: order, label: Order, widget: number, value_type: int, i18n: duplicate }
+      - { name: question, label: Question, widget: string, i18n: true }
+      - { name: body, label: Answer, widget: markdown, i18n: true }

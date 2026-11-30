@@ -1,0 +1,36 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getLangStaticPaths, useTranslations, type Lang } from '../../../i18n/ui';
+import { getFigures, getReport } from '../../../lib/content';
+export const getStaticPaths = getLangStaticPaths;
+const lang = Astro.params.lang as Lang;
+const t = useTranslations(lang);
+const report = await getReport(lang);
+const figures = await getFigures(lang);
+const files = [
+  { name: report.title, type: 'PDF', href: report.pdfUrl },
+  ...figures.map((f) => ({ name: f.data.title, type: f.data.kind === 'chart' ? 'SVG' : 'SVG', href: f.data.kind === 'chart' ? `/figures/${f.data.figId}-${lang}.svg` : f.data.image! })),
+  { name: 'GISTEMP annual (1880–2025)', type: 'CSV', href: '/data/gistemp-annual.csv' },
+];
+---
+<Base lang={lang} title={t('downloads.title')} description={t('downloads.intro')}>
+  <div class="container narrow section">
+    <h1>{t('downloads.title')}</h1>
+    <p>{t('downloads.intro')}</p>
+    <ul class="files">
+      {files.map((f) => (
+        <li class="file">
+          <span class="type" aria-hidden="true">{f.type}</span>
+          <a href={f.href} download>{f.name} <span class="visually-hidden">({f.type})</span></a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+<style>
+  .narrow { max-inline-size: 50rem; }
+  .files { list-style: none; padding: 0; display: grid; gap: var(--s-3); }
+  .file { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--radius); }
+  .type { font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary); background: var(--c-primary-soft); border-radius: 6px; padding: var(--s-1) var(--s-2); min-inline-size: 3.2rem; text-align: center; }
+  .file a { font-weight: 600; }
+</style>
