@@ -5,8 +5,9 @@ Public-facing report microsite demo for Bilal's portfolio (front-end dev applyin
 ## Stack
 - Astro 7 + TypeScript (strict), static output only (plain HTML/CSS/JS in `dist/`, works on any static or LAMP host).
 - Plain CSS with design tokens (`src/styles/global.css`) and CSS logical properties. No Tailwind.
-- Content collections in `src/content/<collection>/<lang>/` (layout matches Decap CMS `i18n: multiple_folders`). Schemas in `src/content.config.ts`.
-- Decap CMS at `/admin` (`public/admin/config.yml`). Pagefind search (built after `astro build`).
+- Content collections with ids `<lang>/<slug>`. Schemas in `src/content.config.ts` (must match the Sanity schemas in `studio/schemaTypes`).
+- Sanity is the CMS (project `jvasg05h`, dataset `production`). Studio lives in `studio/`; the site reads it at build time via `src/lib/sanity-loader.ts` and falls back to `src/content` when `SANITY_PROJECT_ID` is not set. Secrets only in `.env` (never committed).
+- Hosted Studio: https://climate-cities.sanity.studio. Pagefind search (built after `astro build`).
 - Charts are build-time SVG (`src/lib/chart.ts`), no client JS. Data in `src/data/`.
 
 ## Languages

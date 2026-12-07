@@ -14,15 +14,16 @@ Big public reports (UN, NGOs, research bodies) usually live in long PDFs. Most r
 - **Readable chapters** with a sticky table of contents and previous/next navigation.
 - **Figures you can use:** enlarge in an accessible lightbox, download as SVG, download the data as CSV, and read every chart as a data table.
 - **Full Arabic version** with right-to-left layout from the same components (CSS logical properties, no separate stylesheet).
-- **CMS dashboard** (`/admin`) so non-technical editors can change content in both languages.
+- **CMS dashboard** ([Sanity Studio](https://climate-cities.sanity.studio)) so non-technical editors can change content in both languages.
 - **Static search** in both languages (Pagefind), no server.
 
 ## Stack and why
 | Layer | Choice | Why |
 | --- | --- | --- |
 | Site generator | Astro 7 + TypeScript | Ships plain HTML/CSS with zero JS by default; runs on any static or LAMP host |
-| Content | Markdown/JSON content collections, one folder per language | Version history in Git, easy review |
-| CMS | Decap CMS (git-based) | Editors use a browser dashboard; no database or server |
+| Content | Sanity (headless CMS), read at build time by a custom Astro loader | Editors work in Sanity Studio; the site stays static |
+| Fallback content | Markdown/JSON in `src/content`, one folder per language | Builds work without Sanity credentials |
+| Rebuilds | Sanity webhook → Vercel Deploy Hook | Publishing in the Studio updates the live site |
 | Styling | Design tokens + CSS logical properties | One theme, works in LTR and RTL |
 | Charts | Build-time SVG + data table | Sharp, light, screen-reader friendly, no client JS |
 | Search | Pagefind | Static multilingual search index |
@@ -41,16 +42,18 @@ npm install
 npm run dev       # http://localhost:4321/en/
 npm run build     # static site in dist/ + search index
 npm run preview   # test the built site (search works here)
-npm run cms       # local CMS backend → open /admin/ while dev is running
 ```
+
+## Content: Sanity
+- **Studio:** hosted at https://climate-cities.sanity.studio. Locally: `cd studio && npm install && npm run dev` → http://localhost:3333 (`npm run deploy` publishes it). Content is grouped by language (English / العربية); each document has a `language` and a shared `key` that pairs its translations.
+- **Site:** when `SANITY_PROJECT_ID` is set (Vercel env vars or a local `.env`, see `.env.example`), `src/lib/sanity-loader.ts` loads published content at build time through the GROQ API. Without it, or with `CONTENT_SOURCE=local`, the site builds from `src/content`.
+- **Publishing:** a Sanity webhook calls a Vercel Deploy Hook on create/update/delete, so the static site rebuilds after each publish.
+- **Import:** `cd studio && npm run import-content` copies `src/content` into Sanity (fixed IDs, safe to re-run).
 
 ## Deploy on Vercel
 1. Push this repo to GitHub.
 2. On vercel.com → **Add New → Project** → import the repo. Framework: Astro (auto-detected). Deploy.
-3. In **Settings → Environment Variables** add `SITE_URL` = your Vercel URL, then redeploy (used for canonical URLs, sitemap and social cards).
-
-### CMS login on Vercel (optional)
-Decap's GitHub backend needs an OAuth helper. The simplest free option is a small OAuth app/proxy (for example a Decap GitHub OAuth provider deployed on Vercel or Cloudflare). Until then, the dashboard works locally with `npm run cms`.
+3. In **Settings → Environment Variables** add `SITE_URL` = your Vercel URL, plus `SANITY_PROJECT_ID`, `SANITY_DATASET` and `SANITY_READ_TOKEN` (Viewer token), then redeploy.
 
 ## Project structure
 ```
@@ -59,11 +62,11 @@ src/
   content.config.ts
   data/           gistemp-annual.csv
   i18n/ui.ts      all UI strings (en + ar)
-  lib/            content helpers, SVG chart builder
+  lib/            content helpers, Sanity loader, SVG chart builder
   components/     FigureBlock, LiteVideo
   layouts/        Base (header, nav, language switch, SEO, footer)
   pages/[lang]/   home, chapters/[slug], figures, faq, downloads, search
-public/admin/     Decap CMS
+studio/           Sanity Studio (schemas, desk structure, import script)
 ```
 
 ## Credits
