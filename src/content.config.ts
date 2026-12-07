@@ -1,12 +1,22 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { existsSync } from 'node:fs';
+import { sanityLoader } from './lib/sanity-loader';
+
+// Content comes from Sanity when it is configured (Vercel env vars or a local .env),
+// otherwise from the Markdown/JSON files in src/content. CONTENT_SOURCE=local forces the files.
+if (existsSync('.env')) process.loadEnvFile('.env');
+const { SANITY_PROJECT_ID, SANITY_DATASET = 'production', SANITY_READ_TOKEN, CONTENT_SOURCE } = process.env;
+const sanity = SANITY_PROJECT_ID && CONTENT_SOURCE !== 'local' ? { projectId: SANITY_PROJECT_ID, dataset: SANITY_DATASET, token: SANITY_READ_TOKEN } : null;
+const source = (name: 'report' | 'headlines' | 'chapters' | 'figures' | 'faq', pattern = '**/*.md') =>
+  sanity ? sanityLoader(name, sanity) : glob({ pattern, base: `./src/content/${name}` });
 
 const lang = z.enum(['en', 'ar']);
 
-// Every entry lives in <collection>/<lang>/<slug>.md — the same layout Decap CMS writes (i18n: multiple_folders).
+// Entry ids are "<lang>/<slug>" in both sources (local: <collection>/<lang>/<slug>.md).
 const report = defineCollection({
-  loader: glob({ pattern: '**/*.json', base: './src/content/report' }),
+  loader: source('report', '**/*.json'),
   schema: z.object({
     title: z.string(),
     subtitle: z.string(),
@@ -20,12 +30,12 @@ const report = defineCollection({
 });
 
 const headlines = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/headlines' }),
+  loader: source('headlines'),
   schema: z.object({ order: z.number(), statement: z.string(), chapter: z.string() }),
 });
 
 const chapters = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/chapters' }),
+  loader: source('chapters'),
   schema: z.object({
     number: z.number(),
     title: z.string(),
@@ -35,7 +45,7 @@ const chapters = defineCollection({
 });
 
 const figures = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/figures' }),
+  loader: source('figures'),
   schema: z.object({
     figId: z.string(),
     order: z.number(),
@@ -50,7 +60,7 @@ const figures = defineCollection({
 });
 
 const faq = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/faq' }),
+  loader: source('faq'),
   schema: z.object({ order: z.number(), question: z.string() }),
 });
 
