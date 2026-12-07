@@ -1,0 +1,23 @@
+{
+  "name": "climate-cities-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node node_modules/sanity/bin/sanity dev",
+    "build": "node node_modules/sanity/bin/sanity build",
+    "deploy": "node node_modules/sanity/bin/sanity deploy",
+    "import-content": "node node_modules/sanity/bin/sanity exec migrations/import-local-content.ts --with-user-token"
+  },
+  "dependencies": {
+    "@sanity/vision": "^6.27.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^6.27.0",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
